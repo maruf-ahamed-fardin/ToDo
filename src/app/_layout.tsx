@@ -1,0 +1,31 @@
+import React from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TodoProvider } from '../context/TodoContext';
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <TodoProvider>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: '#F8FAFC' },
+          }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Screen
+            name="task/[id]"
+            options={{
+              presentation: 'card',
+              animation: 'slide_from_right',
+            }}
+          />
+        </Stack>
+      </TodoProvider>
+    </SafeAreaProvider>
+  );
+}
+
