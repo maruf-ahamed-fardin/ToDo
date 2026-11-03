@@ -2,48 +2,88 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { CATEGORY_CONFIG, PRIORITY_CONFIG, TodoItem } from '../types/todo';
+import {
+  CATEGORY_CONFIG,
+  PRIORITY_CONFIG,
+  TodoItem,
+} from '../types/todo';
+import { useTodos } from '../context/TodoContext';
+import { getDueStatus } from '../utils/dateUtils';
 
 interface TodoCardProps {
   todo: TodoItem;
   onToggle: (id: string) => void;
+  onTogglePin: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
-export function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
+export function TodoCard({
+  todo,
+  onToggle,
+  onTogglePin,
+  onDelete,
+}: TodoCardProps) {
+  const { colors } = useTodos();
   const priorityInfo = PRIORITY_CONFIG[todo.priority];
-  const categoryInfo = CATEGORY_CONFIG[todo.category];
+  const categoryInfo =
+    CATEGORY_CONFIG[todo.category] ?? CATEGORY_CONFIG.personal;
+  const dueStatus = getDueStatus(todo.dueDate, todo.completed);
+
+  const subtasks = todo.subtasks ?? [];
+  const completedSubtasks = subtasks.filter((s) => s.completed).length;
 
   return (
-    <View style={[styles.card, todo.completed && styles.cardCompleted]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.borderSubtle,
+        },
+        todo.completed && styles.cardCompleted,
+      ]}
+    >
+      {/* Checkbox */}
       <Pressable
         onPress={() => onToggle(todo.id)}
         style={styles.checkboxHitbox}
+        hitSlop={8}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: todo.completed }}
-        accessibilityLabel={`Mark ${todo.title} as ${
-          todo.completed ? 'incomplete' : 'complete'
-        }`}
       >
         <View
           style={[
             styles.checkbox,
-            todo.completed && styles.checkboxChecked,
-            !todo.completed && { borderColor: priorityInfo.color },
+            {
+              borderColor: todo.completed
+                ? colors.accent
+                : todo.priority === 'high'
+                ? priorityInfo.color
+                : colors.border,
+              backgroundColor: todo.completed ? colors.accent : 'transparent',
+            },
           ]}
         >
           {todo.completed && (
-            <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+            <Ionicons name="checkmark" size={14} color="#FFFFFF" />
           )}
         </View>
       </Pressable>
 
+      {/* Main Content */}
       <Pressable
         style={styles.contentArea}
         onPress={() => router.push(`/task/${todo.id}`)}
       >
         <Text
-          style={[styles.title, todo.completed && styles.titleCompleted]}
+          style={[
+            styles.title,
+            { color: colors.textPrimary },
+            todo.completed && {
+              textDecorationLine: 'line-through',
+              color: colors.textMuted,
+            },
+          ]}
           numberOfLines={2}
         >
           {todo.title}
@@ -51,51 +91,133 @@ export function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
 
         {todo.notes ? (
           <Text
-            style={[styles.notes, todo.completed && styles.notesCompleted]}
+            style={[styles.notes, { color: colors.textSecondary }]}
             numberOfLines={1}
           >
             {todo.notes}
           </Text>
         ) : null}
 
+        {/* Clean Native Inline Metadata Row */}
         <View style={styles.metaRow}>
-          <View
-            style={[styles.badge, { backgroundColor: categoryInfo.bg }]}
-          >
-            <Ionicons
-              name={categoryInfo.icon as keyof typeof Ionicons.glyphMap}
-              size={12}
-              color={categoryInfo.color}
+          <View style={styles.metaItem}>
+            <View
+              style={[
+                styles.categoryDot,
+                { backgroundColor: categoryInfo.color },
+              ]}
             />
-            <Text style={[styles.badgeText, { color: categoryInfo.color }]}>
+            <Text style={[styles.metaText, { color: colors.textSecondary }]}>
               {categoryInfo.label}
             </Text>
           </View>
 
-          <View
-            style={[styles.badge, { backgroundColor: priorityInfo.bg }]}
-          >
-            <View
-              style={[
-                styles.priorityDot,
-                { backgroundColor: priorityInfo.color },
-              ]}
-            />
-            <Text style={[styles.badgeText, { color: priorityInfo.color }]}>
-              {priorityInfo.label}
-            </Text>
-          </View>
+          {dueStatus && (
+            <>
+              <Text style={[styles.metaSeparator, { color: colors.textMuted }]}>
+                ·
+              </Text>
+              <View style={styles.metaItem}>
+                <Ionicons
+                  name={
+                    dueStatus.isOverdue
+                      ? 'alert-circle'
+                      : 'calendar-clear-outline'
+                  }
+                  size={12}
+                  color={
+                    dueStatus.isOverdue
+                      ? colors.danger
+                      : dueStatus.isToday
+                      ? colors.accent
+                      : colors.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.metaText,
+                    {
+                      color: dueStatus.isOverdue
+                        ? colors.danger
+                        : dueStatus.isToday
+                        ? colors.accent
+                        : colors.textSecondary,
+                      fontWeight:
+                        dueStatus.isOverdue || dueStatus.isToday
+                          ? '600'
+                          : '500',
+                    },
+                  ]}
+                >
+                  {dueStatus.label}
+                </Text>
+              </View>
+            </>
+          )}
+
+          {subtasks.length > 0 && (
+            <>
+              <Text style={[styles.metaSeparator, { color: colors.textMuted }]}>
+                ·
+              </Text>
+              <View style={styles.metaItem}>
+                <Ionicons
+                  name="checkbox-outline"
+                  size={12}
+                  color={colors.textSecondary}
+                />
+                <Text
+                  style={[styles.metaText, { color: colors.textSecondary }]}
+                >
+                  {completedSubtasks}/{subtasks.length}
+                </Text>
+              </View>
+            </>
+          )}
+
+          {todo.priority === 'high' && !todo.completed && (
+            <>
+              <Text style={[styles.metaSeparator, { color: colors.textMuted }]}>
+                ·
+              </Text>
+              <Text
+                style={[
+                  styles.metaText,
+                  { color: priorityInfo.color, fontWeight: '600' },
+                ]}
+              >
+                High
+              </Text>
+            </>
+          )}
         </View>
       </Pressable>
 
-      <Pressable
-        onPress={() => onDelete(todo.id)}
-        style={styles.deleteButton}
-        hitSlop={8}
-        accessibilityLabel={`Delete ${todo.title}`}
-      >
-        <Ionicons name="trash-outline" size={18} color="#94A3B8" />
-      </Pressable>
+      {/* Right Actions */}
+      <View style={styles.rightActions}>
+        <Pressable
+          onPress={() => onTogglePin(todo.id)}
+          style={styles.iconBtn}
+          hitSlop={8}
+        >
+          <Ionicons
+            name={todo.isPinned ? 'bookmark' : 'bookmark-outline'}
+            size={17}
+            color={todo.isPinned ? colors.accent : colors.textMuted}
+          />
+        </Pressable>
+        <Pressable
+          onPress={() => onDelete(todo.id)}
+          style={styles.iconBtn}
+          hitSlop={8}
+        >
+          <Ionicons
+            name="close-outline"
+            size={19}
+            color={colors.textMuted}
+          />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -103,91 +225,75 @@ export function TodoCard({ todo, onToggle, onDelete }: TodoCardProps) {
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 14,
+    alignItems: 'flex-start',
+    borderRadius: 14,
+    paddingVertical: 13,
     paddingHorizontal: 14,
-    marginBottom: 12,
+    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
   },
   cardCompleted: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    opacity: 0.85,
+    opacity: 0.6,
   },
   checkboxHitbox: {
     paddingRight: 12,
-    paddingVertical: 4,
+    paddingTop: 1,
   },
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  checkboxChecked: {
-    backgroundColor: '#4F46E5',
-    borderColor: '#4F46E5',
   },
   contentArea: {
     flex: 1,
     justifyContent: 'center',
   },
   title: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
-    lineHeight: 22,
-  },
-  titleCompleted: {
-    textDecorationLine: 'line-through',
-    color: '#64748B',
+    lineHeight: 20,
+    letterSpacing: -0.2,
   },
   notes: {
     fontSize: 13,
-    color: '#64748B',
-    marginTop: 3,
-  },
-  notesCompleted: {
-    color: '#94A3B8',
+    lineHeight: 18,
+    marginTop: 2,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
     flexWrap: 'wrap',
+    marginTop: 6,
+    gap: 5,
   },
-  badge: {
+  metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
   },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  priorityDot: {
+  categoryDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
   },
-  deleteButton: {
-    paddingLeft: 10,
-    paddingVertical: 6,
+  metaText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  metaSeparator: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 6,
+  },
+  iconBtn: {
+    padding: 4,
   },
 });
-
