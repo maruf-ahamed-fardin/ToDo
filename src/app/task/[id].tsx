@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
+  LayoutAnimation,
   Platform,
   Pressable,
   ScrollView,
@@ -25,6 +26,8 @@ import {
 import { ResponsiveContainer } from '../../components/ResponsiveContainer';
 import { addDaysISO, formatShortDate, getTodayISO } from '../../utils/dateUtils';
 
+type ActivePicker = 'date' | 'category' | 'priority' | 'recurrence' | null;
+
 const CATEGORIES: Category[] = [
   'personal',
   'work',
@@ -35,6 +38,11 @@ const CATEGORIES: Category[] = [
 ];
 const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
 const RECURRENCES: Recurrence[] = ['none', 'daily', 'weekly', 'monthly'];
+
+const webNoOutline =
+  Platform.OS === 'web'
+    ? ({ outlineStyle: 'none' } as unknown as Record<string, unknown>)
+    : {};
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,7 +59,7 @@ export default function TaskDetailScreen() {
           <View style={styles.notFoundContainer}>
             <Ionicons
               name="alert-circle-outline"
-              size={48}
+              size={44}
               color={colors.textMuted}
             />
             <Text
@@ -95,6 +103,7 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
     todo.recurrence ?? 'none'
   );
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [activePicker, setActivePicker] = useState<ActivePicker>(null);
 
   const duePresets = [
     { label: 'Today', value: getTodayISO() },
@@ -103,6 +112,11 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
     { label: 'Next Week', value: addDaysISO(7) },
     { label: 'No Date', value: undefined },
   ];
+
+  const togglePicker = (picker: ActivePicker) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setActivePicker((prev) => (prev === picker ? null : picker));
+  };
 
   const handleSave = () => {
     if (!title.trim()) return;
@@ -124,6 +138,7 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
 
   const handleAddSubtask = () => {
     if (!newSubtaskTitle.trim()) return;
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     addSubtask(todo.id, newSubtaskTitle);
     setNewSubtaskTitle('');
   };
@@ -131,12 +146,23 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
   const subtasks = todo.subtasks ?? [];
   const completedSubtasks = subtasks.filter((s) => s.completed).length;
 
+  const dueLabel =
+    dueDate === getTodayISO()
+      ? 'Today'
+      : dueDate === addDaysISO(1)
+      ? 'Tomorrow'
+      : dueDate
+      ? formatShortDate(dueDate)
+      : 'No Date';
+
+  const catInfo = CATEGORY_CONFIG[category];
+  const prioInfo = PRIORITY_CONFIG[priority];
+  const recInfo = RECURRENCE_CONFIG[recurrence];
+
   const createdDate = new Date(todo.createdAt).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   });
 
   return (
@@ -148,7 +174,7 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          {/* Top Bar */}
+          {/* Minimal Top Navigation Bar */}
           <View style={styles.topBar}>
             <Pressable
               onPress={() => router.back()}
@@ -156,38 +182,54 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
                 styles.iconButton,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: colors.border,
+                  borderColor: colors.borderSubtle,
                 },
               ]}
               hitSlop={8}
             >
               <Ionicons
                 name="arrow-back"
-                size={20}
+                size={19}
                 color={colors.textPrimary}
               />
             </Pressable>
 
-            <Text style={[styles.topBarTitle, { color: colors.textPrimary }]}>
-              Task Details
-            </Text>
-
             <View style={styles.topBarRight}>
+              <Pressable
+                onPress={() =>
+                  router.push(`/(tabs)/focus?taskId=${todo.id}`)
+                }
+                style={[
+                  styles.focusChip,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}
+              >
+                <Ionicons name="flame" size={14} color={colors.accent} />
+                <Text
+                  style={[styles.focusChipText, { color: colors.textPrimary }]}
+                >
+                  Focus ({todo.focusMinutes ?? 0}m)
+                </Text>
+              </Pressable>
+
               <Pressable
                 onPress={() => togglePinTodo(todo.id)}
                 style={[
                   styles.iconButton,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
+                    borderColor: colors.borderSubtle,
                   },
                 ]}
                 hitSlop={8}
               >
                 <Ionicons
-                  name={todo.isPinned ? 'star' : 'star-outline'}
-                  size={19}
-                  color={todo.isPinned ? '#F59E0B' : colors.textSecondary}
+                  name={todo.isPinned ? 'bookmark' : 'bookmark-outline'}
+                  size={18}
+                  color={todo.isPinned ? colors.accent : colors.textSecondary}
                 />
               </Pressable>
 
@@ -196,15 +238,15 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
                 style={[
                   styles.iconButton,
                   {
-                    backgroundColor: colors.dangerSoft,
-                    borderColor: colors.danger,
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
                   },
                 ]}
                 hitSlop={8}
               >
                 <Ionicons
                   name="trash-outline"
-                  size={19}
+                  size={18}
                   color={colors.danger}
                 />
               </Pressable>
@@ -217,190 +259,435 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* Status & Focus Action Row */}
-            <View style={styles.statusAndFocusRow}>
-              <Pressable
-                onPress={() => toggleTodo(todo.id)}
-                style={[
-                  styles.statusCard,
-                  {
-                    backgroundColor: todo.completed
-                      ? colors.primarySoft
-                      : colors.surface,
-                    borderColor: todo.completed
-                      ? colors.primaryBorder
-                      : colors.border,
-                  },
-                ]}
-              >
-                <View
+            {/* Main Editor Surface */}
+            <View
+              style={[
+                styles.editorCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderSubtle,
+                },
+              ]}
+            >
+              {/* Completion Checkbox + Title Row */}
+              <View style={styles.titleCheckRow}>
+                <Pressable
+                  onPress={() => toggleTodo(todo.id)}
                   style={[
-                    styles.statusCircle,
+                    styles.checkbox,
                     {
                       borderColor: todo.completed
-                        ? colors.primary
-                        : colors.textMuted,
+                        ? colors.accent
+                        : prioInfo.color,
                       backgroundColor: todo.completed
-                        ? colors.primary
+                        ? colors.accent
                         : 'transparent',
                     },
                   ]}
+                  hitSlop={8}
                 >
                   {todo.completed && (
-                    <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                    <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+                  )}
+                </Pressable>
+
+                <TextInput
+                  style={[
+                    styles.titleInput,
+                    { color: colors.textPrimary },
+                    todo.completed && {
+                      textDecorationLine: 'line-through',
+                      color: colors.textMuted,
+                    },
+                    webNoOutline,
+                  ]}
+                  value={title}
+                  onChangeText={setTitle}
+                  placeholder="Task title"
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                />
+              </View>
+
+              {/* Borderless Notes */}
+              <TextInput
+                style={[
+                  styles.notesInput,
+                  { color: colors.textSecondary },
+                  webNoOutline,
+                ]}
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Add notes, links, or details..."
+                placeholderTextColor={colors.textMuted}
+                multiline
+                textAlignVertical="top"
+              />
+
+              {/* 2x2 Property Grid (Zero Horizontal Clipping) */}
+              <View style={styles.pillsGrid}>
+                <Pressable
+                  onPress={() => togglePicker('date')}
+                  style={[
+                    styles.metaPill,
+                    {
+                      backgroundColor:
+                        activePicker === 'date'
+                          ? colors.primarySoft
+                          : colors.background,
+                      borderColor:
+                        activePicker === 'date'
+                          ? colors.accent
+                          : colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="calendar-clear-outline"
+                    size={14}
+                    color={dueDate ? colors.accent : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.metaPillText,
+                      { color: colors.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {dueLabel}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => togglePicker('category')}
+                  style={[
+                    styles.metaPill,
+                    {
+                      backgroundColor:
+                        activePicker === 'category'
+                          ? colors.primarySoft
+                          : colors.background,
+                      borderColor:
+                        activePicker === 'category'
+                          ? colors.accent
+                          : colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[styles.dot, { backgroundColor: catInfo.color }]}
+                  />
+                  <Text
+                    style={[
+                      styles.metaPillText,
+                      { color: colors.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {catInfo.label}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => togglePicker('priority')}
+                  style={[
+                    styles.metaPill,
+                    {
+                      backgroundColor:
+                        activePicker === 'priority'
+                          ? colors.primarySoft
+                          : colors.background,
+                      borderColor:
+                        activePicker === 'priority'
+                          ? colors.accent
+                          : colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Ionicons name="flag" size={13} color={prioInfo.color} />
+                  <Text
+                    style={[
+                      styles.metaPillText,
+                      { color: colors.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {prioInfo.label}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => togglePicker('recurrence')}
+                  style={[
+                    styles.metaPill,
+                    {
+                      backgroundColor:
+                        activePicker === 'recurrence'
+                          ? colors.primarySoft
+                          : colors.background,
+                      borderColor:
+                        activePicker === 'recurrence'
+                          ? colors.accent
+                          : colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="repeat-outline"
+                    size={14}
+                    color={
+                      recurrence !== 'none'
+                        ? colors.accent
+                        : colors.textSecondary
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.metaPillText,
+                      { color: colors.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {recInfo.label}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Contextual Option Tray */}
+              {activePicker && (
+                <View
+                  style={[
+                    styles.pickerTray,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  {activePicker === 'date' && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.trayScroll}
+                    >
+                      {duePresets.map((preset) => {
+                        const selected = dueDate === preset.value;
+                        return (
+                          <Pressable
+                            key={preset.label}
+                            onPress={() => {
+                              setDueDate(preset.value);
+                              setActivePicker(null);
+                            }}
+                            style={[
+                              styles.trayOption,
+                              {
+                                backgroundColor: selected
+                                  ? colors.primary
+                                  : colors.surface,
+                                borderColor: selected
+                                  ? colors.primary
+                                  : colors.borderSubtle,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.trayOptionText,
+                                {
+                                  color: selected
+                                    ? '#FFFFFF'
+                                    : colors.textPrimary,
+                                },
+                              ]}
+                            >
+                              {preset.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
+
+                  {activePicker === 'category' && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.trayScroll}
+                    >
+                      {CATEGORIES.map((cat) => {
+                        const info = CATEGORY_CONFIG[cat];
+                        const selected = category === cat;
+                        return (
+                          <Pressable
+                            key={cat}
+                            onPress={() => {
+                              setCategory(cat);
+                              setActivePicker(null);
+                            }}
+                            style={[
+                              styles.trayOption,
+                              {
+                                backgroundColor: selected
+                                  ? colors.primary
+                                  : colors.surface,
+                                borderColor: selected
+                                  ? colors.primary
+                                  : colors.borderSubtle,
+                              },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.dot,
+                                { backgroundColor: info.color },
+                              ]}
+                            />
+                            <Text
+                              style={[
+                                styles.trayOptionText,
+                                {
+                                  color: selected
+                                    ? '#FFFFFF'
+                                    : colors.textPrimary,
+                                },
+                              ]}
+                            >
+                              {info.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
+
+                  {activePicker === 'priority' && (
+                    <View style={styles.trayRow}>
+                      {PRIORITIES.map((prio) => {
+                        const info = PRIORITY_CONFIG[prio];
+                        const selected = priority === prio;
+                        return (
+                          <Pressable
+                            key={prio}
+                            onPress={() => {
+                              setPriority(prio);
+                              setActivePicker(null);
+                            }}
+                            style={[
+                              styles.trayOption,
+                              styles.trayOptionFlex,
+                              {
+                                backgroundColor: selected
+                                  ? colors.primary
+                                  : colors.surface,
+                                borderColor: selected
+                                  ? colors.primary
+                                  : colors.borderSubtle,
+                              },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.dot,
+                                { backgroundColor: info.color },
+                              ]}
+                            />
+                            <Text
+                              style={[
+                                styles.trayOptionText,
+                                {
+                                  color: selected
+                                    ? '#FFFFFF'
+                                    : colors.textPrimary,
+                                },
+                              ]}
+                            >
+                              {info.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  {activePicker === 'recurrence' && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.trayScroll}
+                    >
+                      {RECURRENCES.map((rec) => {
+                        const info = RECURRENCE_CONFIG[rec];
+                        const selected = recurrence === rec;
+                        return (
+                          <Pressable
+                            key={rec}
+                            onPress={() => {
+                              setRecurrence(rec);
+                              setActivePicker(null);
+                            }}
+                            style={[
+                              styles.trayOption,
+                              {
+                                backgroundColor: selected
+                                  ? colors.primary
+                                  : colors.surface,
+                                borderColor: selected
+                                  ? colors.primary
+                                  : colors.borderSubtle,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.trayOptionText,
+                                {
+                                  color: selected
+                                    ? '#FFFFFF'
+                                    : colors.textPrimary,
+                                },
+                              ]}
+                            >
+                              {info.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
                   )}
                 </View>
-                <View style={styles.statusTextWrapper}>
-                  <Text
-                    style={[styles.statusTitle, { color: colors.textPrimary }]}
-                  >
-                    {todo.completed ? 'Completed' : 'In Progress'}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.statusSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Tap to toggle
-                  </Text>
-                </View>
-              </Pressable>
-
-              <Pressable
-                onPress={() =>
-                  router.push(`/(tabs)/focus?taskId=${todo.id}`)
-                }
-                style={[
-                  styles.focusLaunchCard,
-                  {
-                    backgroundColor: colors.warningSoft,
-                    borderColor: colors.warning,
-                  },
-                ]}
-              >
-                <Ionicons name="timer" size={22} color={colors.warning} />
-                <View>
-                  <Text
-                    style={[styles.focusLaunchTitle, { color: colors.warning }]}
-                  >
-                    Focus Timer
-                  </Text>
-                  <Text
-                    style={[
-                      styles.focusLaunchSub,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    {todo.focusMinutes ?? 0}m logged
-                  </Text>
-                </View>
-              </Pressable>
+              )}
             </View>
 
-            {/* Title Field */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Task Title
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  color: colors.textPrimary,
-                },
-              ]}
-              value={title}
-              onChangeText={setTitle}
-              placeholder="Task title"
-              placeholderTextColor={colors.textMuted}
-            />
-
-            {/* Notes Field */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Notes & Description
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.notesInput,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  color: colors.textPrimary,
-                },
-              ]}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Add detailed notes, links, or context..."
-              placeholderTextColor={colors.textMuted}
-              multiline
-              textAlignVertical="top"
-            />
-
-            {/* Interactive Subtasks Section */}
+            {/* Subtasks / Checklist Card */}
             <View
               style={[
-                styles.subtasksContainer,
+                styles.subtasksCard,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: colors.border,
+                  borderColor: colors.borderSubtle,
                 },
               ]}
             >
               <View style={styles.subtaskHeaderRow}>
-                <View style={styles.subtaskHeaderLeft}>
-                  <Ionicons
-                    name="git-branch-outline"
-                    size={17}
-                    color={colors.primary}
-                  />
-                  <Text
-                    style={[
-                      styles.subtaskHeaderTitle,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    Subtasks / Checklist
-                  </Text>
-                </View>
                 <Text
                   style={[
-                    styles.subtaskCountBadge,
-                    { color: colors.textSecondary },
+                    styles.subtaskHeaderTitle,
+                    { color: colors.textPrimary },
                   ]}
                 >
-                  {completedSubtasks}/{subtasks.length} done
+                  Subtasks
                 </Text>
-              </View>
-
-              <View style={styles.subtaskAddRow}>
-                <TextInput
-                  style={[
-                    styles.subtaskAddInput,
-                    {
-                      backgroundColor: colors.surfaceMuted,
-                      borderColor: colors.border,
-                      color: colors.textPrimary,
-                    },
-                  ]}
-                  placeholder="Add a checklist item..."
-                  placeholderTextColor={colors.textMuted}
-                  value={newSubtaskTitle}
-                  onChangeText={setNewSubtaskTitle}
-                  onSubmitEditing={handleAddSubtask}
-                  returnKeyType="done"
-                />
-                <Pressable
-                  onPress={handleAddSubtask}
-                  style={[
-                    styles.subtaskAddBtn,
-                    { backgroundColor: colors.primary },
-                  ]}
-                >
-                  <Ionicons name="add" size={20} color="#FFFFFF" />
-                </Pressable>
+                {subtasks.length > 0 && (
+                  <Text
+                    style={[
+                      styles.subtaskCountBadge,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    {completedSubtasks}/{subtasks.length}
+                  </Text>
+                )}
               </View>
 
               {subtasks.map((sub) => (
@@ -408,7 +695,7 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
                   key={sub.id}
                   style={[
                     styles.subtaskItemRow,
-                    { borderTopColor: colors.borderSubtle },
+                    { borderBottomColor: colors.borderSubtle },
                   ]}
                 >
                   <Pressable
@@ -419,9 +706,9 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
                       name={
                         sub.completed ? 'checkbox' : 'square-outline'
                       }
-                      size={20}
+                      size={19}
                       color={
-                        sub.completed ? colors.primary : colors.textMuted
+                        sub.completed ? colors.accent : colors.textMuted
                       }
                     />
                     <Text
@@ -442,195 +729,51 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
                     hitSlop={6}
                   >
                     <Ionicons
-                      name="close-circle-outline"
-                      size={18}
+                      name="close"
+                      size={17}
                       color={colors.textMuted}
                     />
                   </Pressable>
                 </View>
               ))}
-            </View>
 
-            {/* Due Date Picker */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Due Date{' '}
-              {dueDate ? `(${formatShortDate(dueDate)})` : '(No Due Date)'}
-            </Text>
-            <View style={styles.selectorRow}>
-              {duePresets.map((preset) => {
-                const selected = dueDate === preset.value;
-                return (
+              <View style={styles.addSubtaskInlineRow}>
+                <Ionicons
+                  name="add-outline"
+                  size={18}
+                  color={colors.textMuted}
+                />
+                <TextInput
+                  style={[
+                    styles.subtaskInlineInput,
+                    { color: colors.textPrimary },
+                  ]}
+                  placeholder="Add a step..."
+                  placeholderTextColor={colors.textMuted}
+                  value={newSubtaskTitle}
+                  onChangeText={setNewSubtaskTitle}
+                  onSubmitEditing={handleAddSubtask}
+                  returnKeyType="done"
+                />
+                {newSubtaskTitle.trim().length > 0 && (
                   <Pressable
-                    key={preset.label}
-                    onPress={() => setDueDate(preset.value)}
+                    onPress={handleAddSubtask}
                     style={[
-                      styles.chip,
-                      {
-                        backgroundColor: selected
-                          ? colors.primarySoft
-                          : colors.surface,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
+                      styles.inlineAddBtn,
+                      { backgroundColor: colors.primarySoft },
                     ]}
                   >
-                    <Ionicons
-                      name="calendar-outline"
-                      size={14}
-                      color={selected ? colors.primary : colors.textSecondary}
-                    />
                     <Text
                       style={[
-                        styles.chipText,
-                        {
-                          color: selected
-                            ? colors.primary
-                            : colors.textSecondary,
-                        },
-                        selected && styles.chipTextBold,
+                        styles.inlineAddBtnText,
+                        { color: colors.accent },
                       ]}
                     >
-                      {preset.label}
+                      Add
                     </Text>
                   </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Category Picker */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Category
-            </Text>
-            <View style={styles.selectorRow}>
-              {CATEGORIES.map((cat) => {
-                const info = CATEGORY_CONFIG[cat];
-                const selected = category === cat;
-                return (
-                  <Pressable
-                    key={cat}
-                    onPress={() => setCategory(cat)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: selected
-                          ? colors.isDark
-                            ? info.darkBg
-                            : info.bg
-                          : colors.surface,
-                        borderColor: selected ? info.color : colors.border,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={info.icon as keyof typeof Ionicons.glyphMap}
-                      size={14}
-                      color={selected ? info.color : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.chipText,
-                        {
-                          color: selected ? info.color : colors.textSecondary,
-                        },
-                        selected && styles.chipTextBold,
-                      ]}
-                    >
-                      {info.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Priority Picker */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Priority
-            </Text>
-            <View style={styles.selectorRow}>
-              {PRIORITIES.map((prio) => {
-                const info = PRIORITY_CONFIG[prio];
-                const selected = priority === prio;
-                return (
-                  <Pressable
-                    key={prio}
-                    onPress={() => setPriority(prio)}
-                    style={[
-                      styles.chip,
-                      styles.priorityChip,
-                      {
-                        backgroundColor: selected
-                          ? colors.isDark
-                            ? info.darkBg
-                            : info.bg
-                          : colors.surface,
-                        borderColor: selected ? info.color : colors.border,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.priorityDot,
-                        { backgroundColor: info.color },
-                      ]}
-                    />
-                    <Text
-                      style={[
-                        styles.chipText,
-                        {
-                          color: selected ? info.color : colors.textSecondary,
-                        },
-                        selected && styles.chipTextBold,
-                      ]}
-                    >
-                      {info.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Recurrence Picker */}
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Repeat Schedule
-            </Text>
-            <View style={styles.selectorRow}>
-              {RECURRENCES.map((rec) => {
-                const info = RECURRENCE_CONFIG[rec];
-                const selected = recurrence === rec;
-                return (
-                  <Pressable
-                    key={rec}
-                    onPress={() => setRecurrence(rec)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: selected
-                          ? colors.primarySoft
-                          : colors.surface,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={info.icon as keyof typeof Ionicons.glyphMap}
-                      size={14}
-                      color={selected ? colors.primary : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.chipText,
-                        {
-                          color: selected
-                            ? colors.primary
-                            : colors.textSecondary,
-                        },
-                        selected && styles.chipTextBold,
-                      ]}
-                    >
-                      {info.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                )}
+              </View>
             </View>
 
             <Text style={[styles.createdMeta, { color: colors.textMuted }]}>
@@ -638,13 +781,13 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
             </Text>
           </ScrollView>
 
-          {/* Bottom Save Button */}
+          {/* Sticky Save Button */}
           <View
             style={[
               styles.footer,
               {
                 backgroundColor: colors.background,
-                borderTopColor: colors.border,
+                borderTopColor: colors.borderSubtle,
               },
             ]}
           >
@@ -657,11 +800,6 @@ function TaskDetailForm({ todo }: { todo: TodoItem }) {
               onPress={handleSave}
               disabled={!title.trim()}
             >
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={20}
-                color="#FFFFFF"
-              />
               <Text style={styles.saveButtonText}>Save Changes</Text>
             </Pressable>
           </View>
@@ -682,12 +820,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  topBarTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   topBarRight: {
     flexDirection: 'row',
@@ -695,138 +829,150 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
+  },
+  focusChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+  },
+  focusChipText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   scrollArea: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingBottom: 32,
   },
-  statusAndFocusRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-    marginBottom: 4,
-  },
-  statusCard: {
-    flex: 1.2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 10,
-  },
-  statusCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statusTextWrapper: {
-    flex: 1,
-  },
-  statusTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  statusSubtitle: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  focusLaunchCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 10,
-  },
-  focusLaunchTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  focusLaunchSub: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 8,
-    marginTop: 16,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-  },
-  notesInput: {
-    minHeight: 96,
-  },
-  subtasksContainer: {
+  editorCard: {
     borderRadius: 18,
     borderWidth: 1,
-    padding: 14,
-    marginTop: 18,
+    padding: 16,
+    marginTop: 6,
+    marginBottom: 14,
+  },
+  titleCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    borderWidth: 1.8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 3,
+  },
+  titleInput: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 24,
+    paddingVertical: 0,
+    letterSpacing: -0.3,
+  },
+  notesInput: {
+    fontSize: 14,
+    minHeight: 72,
+    marginTop: 12,
+    paddingVertical: 4,
+    lineHeight: 20,
+  },
+  pillsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  metaPill: {
+    flex: 1,
+    minWidth: '46%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 11,
+    borderWidth: 1,
+  },
+  metaPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  pickerTray: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 8,
+    marginTop: 10,
+  },
+  trayScroll: {
+    gap: 6,
+  },
+  trayRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  trayOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
+  trayOptionFlex: {
+    flex: 1,
+  },
+  trayOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  subtasksCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
   },
   subtaskHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  subtaskHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    marginBottom: 8,
   },
   subtaskHeaderTitle: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   subtaskCountBadge: {
     fontSize: 12,
-    fontWeight: '700',
-  },
-  subtaskAddRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 8,
-  },
-  subtaskAddInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 14,
-  },
-  subtaskAddBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    fontWeight: '600',
   },
   subtaskItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
-    borderTopWidth: 1,
+    borderBottomWidth: 1,
     gap: 8,
   },
   subtaskToggleArea: {
@@ -840,60 +986,48 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     flex: 1,
   },
-  selectorRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
+  addSubtaskInlineRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    gap: 8,
+    paddingTop: 10,
   },
-  priorityChip: {
+  subtaskInlineInput: {
     flex: 1,
-    justifyContent: 'center',
+    fontSize: 14,
+    paddingVertical: 4,
   },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '500',
+  inlineAddBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
   },
-  chipTextBold: {
+  inlineAddBtnText: {
+    fontSize: 12,
     fontWeight: '700',
   },
-  priorityDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
   createdMeta: {
-    marginTop: 24,
+    marginTop: 20,
     fontSize: 12,
     textAlign: 'center',
   },
   footer: {
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderTopWidth: 1,
   },
   saveButton: {
-    borderRadius: 16,
-    paddingVertical: 15,
-    flexDirection: 'row',
+    borderRadius: 14,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
   },
   saveButtonDisabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   saveButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
   notFoundContainer: {
@@ -904,7 +1038,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   notFoundText: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '600',
   },
   backBtnLarge: {
