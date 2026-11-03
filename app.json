@@ -37,7 +37,15 @@
           "backgroundColor": "#0B0F14"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": ["arm64-v8a"]
+          }
+        }
+      ]
     ],
     "extra": {
       "router": {
