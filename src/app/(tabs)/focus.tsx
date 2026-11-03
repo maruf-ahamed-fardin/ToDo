@@ -1,54 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useAnimatedValue,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useTodos } from '../../context/TodoContext';
-import { ResponsiveContainer } from '../../components/ResponsiveContainer';
 
 interface TimerPreset {
   key: string;
   label: string;
   minutes: number;
-  icon: string;
-  accent: string;
 }
 
 const PRESETS: TimerPreset[] = [
-  {
-    key: 'pomodoro',
-    label: '25 min',
-    minutes: 25,
-    icon: 'timer-outline',
-    accent: '#0D9488',
-  },
-  {
-    key: 'deep',
-    label: '45 min',
-    minutes: 45,
-    icon: 'flash-outline',
-    accent: '#2563EB',
-  },
-  {
-    key: 'short',
-    label: '5m Break',
-    minutes: 5,
-    icon: 'cafe-outline',
-    accent: '#059669',
-  },
-  {
-    key: 'long',
-    label: '15m Rest',
-    minutes: 15,
-    icon: 'leaf-outline',
-    accent: '#D97706',
-  },
+  { key: 'pomodoro', label: '25m', minutes: 25 },
+  { key: 'deep', label: '45m', minutes: 45 },
+  { key: 'short', label: '5m Break', minutes: 5 },
+  { key: 'long', label: '15m Rest', minutes: 15 },
 ];
 
 export default function FocusScreen() {
@@ -69,6 +44,32 @@ export default function FocusScreen() {
   const [isRunning, setIsRunning] = useState(false);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
 
+  // Subtle breathing animation when timer is running
+  const pulseAnim = useAnimatedValue(1);
+
+  useEffect(() => {
+    if (!isRunning) {
+      pulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.03,
+          duration: 1200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1200,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isRunning, pulseAnim]);
+
   const effectiveTaskId = taskId ?? selectedTaskId;
   const linkedTask = todos.find((t) => t.id === effectiveTaskId);
 
@@ -86,7 +87,7 @@ export default function FocusScreen() {
           setIsRunning(false);
           recordFocusSession(selectedPreset.minutes, effectiveTaskId);
           setBannerMessage(
-            `Awesome! Logged ${selectedPreset.minutes} mins of focus.`
+            `Completed ${selectedPreset.minutes}m focus session`
           );
           return selectedPreset.minutes * 60;
         }
@@ -118,9 +119,7 @@ export default function FocusScreen() {
     );
     recordFocusSession(elapsedMinutes, effectiveTaskId);
     setSecondsLeft(selectedPreset.minutes * 60);
-    setBannerMessage(
-      `Session saved! +${elapsedMinutes} min added to your focus stats.`
-    );
+    setBannerMessage(`Saved +${elapsedMinutes}m to focus log`);
   };
 
   const minutesDisplay = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -131,360 +130,295 @@ export default function FocusScreen() {
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['top', 'left', 'right']}
     >
-      <ResponsiveContainer>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              POMODORO & DEEP WORK
-            </Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Focus Studio
-            </Text>
-          </View>
-
-          {bannerMessage && (
-            <View
-              style={[
-                styles.banner,
-                {
-                  backgroundColor: colors.successSoft,
-                  borderColor: colors.success,
-                },
-              ]}
-            >
-              <Ionicons
-                name="checkmark-circle"
-                size={18}
-                color={colors.success}
-              />
-              <Text style={[styles.bannerText, { color: colors.success }]}>
-                {bannerMessage}
-              </Text>
-            </View>
-          )}
-
-          {/* Mode Presets */}
-          <View style={styles.presetsGrid}>
-            {PRESETS.map((preset) => {
-              const active = selectedPreset.key === preset.key;
-              return (
-                <Pressable
-                  key={preset.key}
-                  onPress={() => handleSelectPreset(preset)}
-                  style={[
-                    styles.presetChip,
-                    {
-                      backgroundColor: active ? preset.accent : colors.surface,
-                      borderColor: active ? preset.accent : colors.border,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name={preset.icon as keyof typeof Ionicons.glyphMap}
-                    size={15}
-                    color={active ? '#FFFFFF' : preset.accent}
-                  />
-                  <Text
-                    style={[
-                      styles.presetChipText,
-                      { color: active ? '#FFFFFF' : colors.textPrimary },
-                    ]}
-                  >
-                    {preset.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Timer Display Card */}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Clean Native Header */}
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            Focus
+          </Text>
           <View
             style={[
-              styles.timerCard,
+              styles.totalPill,
               {
                 backgroundColor: colors.surface,
-                borderColor: colors.border,
+                borderColor: colors.borderSubtle,
               },
             ]}
           >
-            <View
+            <Ionicons name="flame" size={14} color={colors.accent} />
+            <Text
+              style={[styles.totalPillText, { color: colors.textPrimary }]}
+            >
+              {preferences.totalFocusMinutes}m total
+            </Text>
+          </View>
+        </View>
+
+        {bannerMessage && (
+          <View
+            style={[
+              styles.banner,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.primaryBorder,
+              },
+            ]}
+          >
+            <Ionicons
+              name="checkmark-circle"
+              size={17}
+              color={colors.accent}
+            />
+            <Text style={[styles.bannerText, { color: colors.textPrimary }]}>
+              {bannerMessage}
+            </Text>
+          </View>
+        )}
+
+        {/* Segmented Mode Presets */}
+        <View
+          style={[
+            styles.segmentedTrack,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderSubtle,
+            },
+          ]}
+        >
+          {PRESETS.map((preset) => {
+            const active = selectedPreset.key === preset.key;
+            return (
+              <Pressable
+                key={preset.key}
+                onPress={() => handleSelectPreset(preset)}
+                style={[
+                  styles.segmentBtn,
+                  active && { backgroundColor: colors.primary },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentBtnText,
+                    {
+                      color: active ? '#FFFFFF' : colors.textSecondary,
+                      fontWeight: active ? '700' : '600',
+                    },
+                  ]}
+                >
+                  {preset.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Timer Card */}
+        <View
+          style={[
+            styles.timerCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderSubtle,
+            },
+          ]}
+        >
+          <Animated.View
+            style={[
+              styles.timerRing,
+              {
+                borderColor: isRunning ? colors.accent : colors.border,
+                backgroundColor: colors.background,
+                transform: [{ scale: pulseAnim }],
+              },
+            ]}
+          >
+            <Text
               style={[
-                styles.timerRing,
+                styles.statusText,
+                { color: isRunning ? colors.accent : colors.textMuted },
+              ]}
+            >
+              {isRunning ? 'Running' : 'Ready'}
+            </Text>
+            <Text style={[styles.timerDigits, { color: colors.textPrimary }]}>
+              {minutesDisplay}:{secondsDisplay}
+            </Text>
+            <Text
+              style={[styles.progressSubtext, { color: colors.textSecondary }]}
+            >
+              {progressPercent}% elapsed
+            </Text>
+          </Animated.View>
+
+          <View style={styles.controlsRow}>
+            <Pressable
+              onPress={handleReset}
+              style={[
+                styles.iconActionBtn,
                 {
-                  borderColor: isRunning
-                    ? selectedPreset.accent
-                    : colors.border,
                   backgroundColor: colors.surfaceMuted,
                 },
               ]}
             >
-              <Text
-                style={[styles.modeBadgeText, { color: selectedPreset.accent }]}
-              >
-                {isRunning ? 'FOCUSING NOW' : selectedPreset.label.toUpperCase()}
-              </Text>
-              <Text
-                style={[styles.timerDigits, { color: colors.textPrimary }]}
-              >
-                {minutesDisplay}:{secondsDisplay}
-              </Text>
-              <Text
-                style={[styles.progressSubtext, { color: colors.textMuted }]}
-              >
-                {progressPercent}% completed
-              </Text>
-            </View>
+              <Ionicons
+                name="refresh-outline"
+                size={20}
+                color={colors.textPrimary}
+              />
+            </Pressable>
 
-            {/* Controls */}
-            <View style={styles.controlsRow}>
-              <Pressable
-                onPress={handleReset}
-                style={[
-                  styles.secondaryControlBtn,
-                  {
-                    backgroundColor: colors.surfaceMuted,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="refresh-outline"
-                  size={20}
-                  color={colors.textPrimary}
-                />
+            <Pressable
+              onPress={() => {
+                setBannerMessage(null);
+                setIsRunning((prev) => !prev);
+              }}
+              style={[
+                styles.primaryControlBtn,
+                { backgroundColor: colors.primary },
+              ]}
+            >
+              <Ionicons
+                name={isRunning ? 'pause' : 'play'}
+                size={20}
+                color="#FFFFFF"
+              />
+              <Text style={styles.primaryControlText}>
+                {isRunning ? 'Pause' : 'Start Timer'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleCompleteNow}
+              style={[
+                styles.iconActionBtn,
+                {
+                  backgroundColor: colors.surfaceMuted,
+                },
+              ]}
+              accessibilityLabel="Save focus time now"
+            >
+              <Ionicons
+                name="checkmark"
+                size={20}
+                color={colors.accent}
+              />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Active Task Target */}
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderSubtle,
+            },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+            Working on
+          </Text>
+
+          {linkedTask ? (
+            <View
+              style={[
+                styles.selectedTaskRow,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.borderSubtle,
+                },
+              ]}
+            >
+              <View style={styles.selectedTaskInfo}>
                 <Text
                   style={[
-                    styles.secondaryControlText,
+                    styles.selectedTaskTitle,
                     { color: colors.textPrimary },
                   ]}
+                  numberOfLines={1}
                 >
-                  Reset
+                  {linkedTask.title}
                 </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  setBannerMessage(null);
-                  setIsRunning((prev) => !prev);
-                }}
-                style={[
-                  styles.primaryControlBtn,
-                  { backgroundColor: selectedPreset.accent },
-                ]}
-              >
-                <Ionicons
-                  name={isRunning ? 'pause' : 'play'}
-                  size={22}
-                  color="#FFFFFF"
-                />
-                <Text style={styles.primaryControlText}>
-                  {isRunning ? 'Pause' : 'Start Focus'}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={handleCompleteNow}
-                style={[
-                  styles.secondaryControlBtn,
-                  {
-                    backgroundColor: colors.surfaceMuted,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="checkmark-done-outline"
-                  size={20}
-                  color={colors.success}
-                />
                 <Text
                   style={[
-                    styles.secondaryControlText,
-                    { color: colors.success },
+                    styles.selectedTaskSub,
+                    { color: colors.textSecondary },
                   ]}
                 >
-                  Log
+                  {linkedTask.focusMinutes ?? 0}m focused so far
                 </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Linked Task Selector */}
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <View style={styles.sectionHeader}>
-              <Ionicons
-                name="link-outline"
-                size={18}
-                color={colors.primary}
-              />
-              <Text
-                style={[styles.sectionTitle, { color: colors.textPrimary }]}
-              >
-                Focus Target Task
-              </Text>
-            </View>
-
-            {linkedTask ? (
-              <View
-                style={[
-                  styles.selectedTaskBanner,
-                  {
-                    backgroundColor: colors.primarySoft,
-                    borderColor: colors.primaryBorder,
-                  },
-                ]}
-              >
-                <View style={styles.selectedTaskInfo}>
-                  <Text
-                    style={[
-                      styles.selectedTaskLabel,
-                      { color: colors.primary },
-                    ]}
-                  >
-                    ACTIVE TARGET ({linkedTask.focusMinutes ?? 0}m logged)
-                  </Text>
-                  <Text
-                    style={[
-                      styles.selectedTaskTitle,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    {linkedTask.title}
-                  </Text>
-                </View>
-                {!linkedTask.completed && (
-                  <Pressable
-                    onPress={() => toggleTodo(linkedTask.id)}
-                    style={[
-                      styles.markDoneSmallBtn,
-                      { backgroundColor: colors.primary },
-                    ]}
-                  >
-                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-                    <Text style={styles.markDoneSmallText}>Done</Text>
-                  </Pressable>
-                )}
               </View>
-            ) : (
-              <Text
-                style={[styles.helperText, { color: colors.textSecondary }]}
-              >
-                Select an active task below to track time spent on it:
-              </Text>
-            )}
+              {!linkedTask.completed && (
+                <Pressable
+                  onPress={() => toggleTodo(linkedTask.id)}
+                  style={[
+                    styles.doneSmallBtn,
+                    { backgroundColor: colors.accent },
+                  ]}
+                >
+                  <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                  <Text style={styles.doneSmallText}>Complete</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : null}
 
-            <View style={styles.taskSelectList}>
-              {activeTodos.slice(0, 5).map((item) => {
-                const selected = item.id === effectiveTaskId;
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => setSelectedTaskId(item.id)}
+          <View style={styles.taskSelectList}>
+            {activeTodos.slice(0, 5).map((item) => {
+              const selected = item.id === effectiveTaskId;
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setSelectedTaskId(item.id)}
+                  style={[
+                    styles.taskOptionRow,
+                    {
+                      backgroundColor: selected
+                        ? colors.primarySoft
+                        : 'transparent',
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={
+                      selected ? 'checkmark-circle' : 'ellipse-outline'
+                    }
+                    size={18}
+                    color={selected ? colors.accent : colors.textMuted}
+                  />
+                  <Text
                     style={[
-                      styles.taskOptionRow,
+                      styles.taskOptionTitle,
                       {
-                        backgroundColor: selected
-                          ? colors.primarySoft
-                          : colors.surfaceMuted,
-                        borderColor: selected
-                          ? colors.primary
-                          : colors.border,
+                        color: colors.textPrimary,
+                        fontWeight: selected ? '700' : '500',
                       },
                     ]}
+                    numberOfLines={1}
                   >
-                    <Ionicons
-                      name={
-                        selected ? 'radio-button-on' : 'radio-button-off'
-                      }
-                      size={18}
-                      color={selected ? colors.primary : colors.textMuted}
-                    />
+                    {item.title}
+                  </Text>
+                  {(item.focusMinutes ?? 0) > 0 && (
                     <Text
                       style={[
-                        styles.taskOptionTitle,
-                        { color: colors.textPrimary },
+                        styles.taskOptionTime,
+                        { color: colors.textSecondary },
                       ]}
-                      numberOfLines={1}
                     >
-                      {item.title}
+                      {item.focusMinutes}m
                     </Text>
-                    {(item.focusMinutes ?? 0) > 0 && (
-                      <Text
-                        style={[
-                          styles.taskOptionTime,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {item.focusMinutes}m
-                      </Text>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
+                  )}
+                </Pressable>
+              );
+            })}
           </View>
-
-          {/* Lifetime Focus Stats */}
-          <View style={styles.statsRow}>
-            <View
-              style={[
-                styles.statBox,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="flame" size={22} color="#F59E0B" />
-              <Text
-                style={[styles.statNumber, { color: colors.textPrimary }]}
-              >
-                {preferences.totalFocusMinutes}m
-              </Text>
-              <Text
-                style={[styles.statCaption, { color: colors.textSecondary }]}
-              >
-                Total Focus Time
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.statBox,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Ionicons name="trophy" size={22} color={colors.primary} />
-              <Text
-                style={[styles.statNumber, { color: colors.textPrimary }]}
-              >
-                {preferences.completedFocusSessions}
-              </Text>
-              <Text
-                style={[styles.statCaption, { color: colors.textSecondary }]}
-              >
-                Sessions Completed
-              </Text>
-            </View>
-          </View>
-        </ScrollView>
-      </ResponsiveContainer>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -501,86 +435,91 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   header: {
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  subtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    marginBottom: 14,
   },
   title: {
     fontSize: 28,
     fontWeight: '800',
-    marginTop: 2,
+    letterSpacing: -0.6,
+  },
+  totalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  totalPillText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   bannerText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     flex: 1,
   },
-  presetsGrid: {
+  segmentedTrack: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
+    borderRadius: 12,
+    padding: 4,
+    borderWidth: 1,
+    marginBottom: 14,
   },
-  presetChip: {
+  segmentBtn: {
     flex: 1,
-    minWidth: '46%',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+    paddingVertical: 8,
+    borderRadius: 9,
   },
-  presetChipText: {
+  segmentBtnText: {
     fontSize: 13,
-    fontWeight: '700',
   },
   timerCard: {
-    borderRadius: 24,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 24,
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   timerRing: {
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    borderWidth: 6,
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 22,
   },
-  modeBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: 6,
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   timerDigits: {
-    fontSize: 52,
+    fontSize: 48,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: -1,
   },
   progressSubtext: {
     fontSize: 12,
-    fontWeight: '600',
-    marginTop: 6,
+    fontWeight: '500',
+    marginTop: 4,
   },
   controlsRow: {
     flexDirection: 'row',
@@ -589,130 +528,87 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   primaryControlBtn: {
-    flex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 15,
-    borderRadius: 16,
-  },
-  primaryControlText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  secondaryControlBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1,
+    gap: 8,
+    height: 48,
+    borderRadius: 14,
   },
-  secondaryControlText: {
-    fontSize: 13,
+  primaryControlText: {
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: '700',
+  },
+  iconActionBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionCard: {
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 16,
-    marginBottom: 16,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
+    marginBottom: 10,
   },
-  selectedTaskBanner: {
+  selectedTaskRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 12,
+    marginBottom: 10,
     gap: 10,
   },
   selectedTaskInfo: {
     flex: 1,
   },
-  selectedTaskLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
   selectedTaskTitle: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  selectedTaskSub: {
+    fontSize: 12,
     marginTop: 2,
   },
-  markDoneSmallBtn: {
+  doneSmallBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 10,
+    borderRadius: 9,
   },
-  markDoneSmallText: {
+  doneSmallText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },
-  helperText: {
-    fontSize: 13,
-    marginBottom: 10,
-  },
   taskSelectList: {
-    gap: 8,
+    gap: 4,
   },
   taskOptionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 10,
   },
   taskOptionTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
   },
   taskOptionTime: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  statBox: {
-    flex: 1,
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    alignItems: 'center',
-    gap: 4,
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: '800',
-    marginTop: 4,
-  },
-  statCaption: {
     fontSize: 12,
     fontWeight: '600',
   },
 });
-
