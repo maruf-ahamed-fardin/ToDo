@@ -2,6 +2,7 @@
   "expo": {
     "name": "TaskFlow Pro",
     "slug": "todo",
+    "owner": "maruf-ahamed-fardin",
     "scheme": "todo",
     "version": "1.0.0",
     "orientation": "portrait",
