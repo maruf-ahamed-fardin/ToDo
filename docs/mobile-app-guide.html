@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<title>Mobile App A to Z — TaskFlow Pro</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0B0F14; }
+  body { font-family: "Nirmala UI", "Segoe UI", "Vrinda", Arial, sans-serif; color: #E8EEF4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; padding: 52px 70px; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+    background: radial-gradient(900px 500px at 100% 0%, rgba(20,184,166,0.18), transparent 60%), #0B0F14; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .tag { font-size: 15px; letter-spacing: 3px; color: #2DD4BF; font-weight: 700; text-transform: uppercase; }
+  h1 { font-size: 64px; line-height: 1.15; margin-top: 18px; }
+  h2 { font-size: 40px; margin: 10px 0 26px; }
+  h2 span { color: #2DD4BF; }
+  p, li { font-size: 22px; line-height: 1.55; color: #C5D0DB; }
+  ul { list-style: none; }
+  li { padding-left: 28px; position: relative; margin-bottom: 10px; }
+  li::before { content: ""; position: absolute; left: 0; top: 14px; width: 11px; height: 11px; border-radius: 4px; background: #14B8A6; }
+  b, strong { color: #fff; }
+  code { font-family: Consolas, "Courier New", monospace; background: #16202B; color: #5EEAD4; padding: 2px 8px; border-radius: 6px; font-size: 0.92em; }
+  .num { position: absolute; right: 40px; bottom: 26px; font-size: 14px; color: #5B6B7B; }
+  .brand { position: absolute; left: 70px; bottom: 26px; font-size: 14px; color: #5B6B7B; }
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .card { background: #121A23; border: 1px solid #1E2B38; border-radius: 18px; padding: 20px 24px; }
+  .card h3 { font-size: 24px; color: #fff; margin-bottom: 6px; }
+  .card p { font-size: 19px; line-height: 1.45; }
+  .card .k { font-size: 14px; color: #2DD4BF; font-weight: 700; letter-spacing: 2px; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 19px; }
+  th { text-align: left; color: #2DD4BF; font-size: 15px; letter-spacing: 1.5px; padding: 10px 14px; border-bottom: 2px solid #1E2B38; }
+  td { padding: 10px 14px; border-bottom: 1px solid #1A2530; color: #C5D0DB; vertical-align: top; }
+  td:first-child { color: #fff; font-weight: 600; }
+  pre { background: #0F1720; border: 1px solid #1E2B38; border-radius: 14px; padding: 18px 22px; font-family: Consolas, "Courier New", monospace; font-size: 17px; line-height: 1.5; color: #9FE8DC; }
+  .flow { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+  .step { flex: 1; background: #121A23; border: 1px solid #1E2B38; border-radius: 16px; padding: 18px 12px; text-align: center; }
+  .step .n { font-size: 14px; color: #2DD4BF; font-weight: 700; }
+  .step .t { font-size: 20px; color: #fff; font-weight: 700; margin-top: 4px; }
+  .step .d { font-size: 15px; color: #8FA0B2; margin-top: 4px; }
+  .arrow { color: #2DD4BF; font-size: 26px; }
+  .note { margin-top: 18px; background: rgba(20,184,166,0.12); border-left: 5px solid #14B8A6; border-radius: 10px; padding: 14px 20px; font-size: 19px; color: #CFEFEA; }
+  .warn { background: rgba(245,158,11,0.12); border-left-color: #F59E0B; color: #FCE3B0; }
+  .big { font-size: 26px; color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="slide" style="display:flex;flex-direction:column;justify-content:center;">
+  <div class="tag">TaskFlow Pro · Learning Guide</div>
+  <h1>মোবাইল অ্যাপ<br/><span style="color:#2DD4BF">A to Z</span></h1>
+  <p style="margin-top:26px;font-size:26px;max-width:840px;">একটা আসল প্রজেক্ট দিয়ে শেখা: আইডিয়া থেকে ডিজাইন, কোড, বিল্ড, APK, সাইজ অপটিমাইজেশন ও Play Store।</p>
+  <p style="margin-top:40px;font-size:18px;color:#5B6B7B;">React Native · Expo · TypeScript · EAS Build</p>
+</section>
+
+<!-- 2 ROADMAP -->
+<section class="slide">
+  <div class="tag">Overview</div>
+  <h2>অ্যাপ তৈরির <span>পুরো যাত্রা</span></h2>
+  <div class="flow" style="margin-top:50px;">
+    <div class="step"><div class="n">01</div><div class="t">আইডিয়া</div><div class="d">ফিচার ঠিক করা</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">02</div><div class="t">ডিজাইন</div><div class="d">UI/UX</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">03</div><div class="t">কোড</div><div class="d">React Native</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">04</div><div class="t">টেস্ট</div><div class="d">tsc · eslint</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">05</div><div class="t">বিল্ড</div><div class="d">EAS Cloud</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">06</div><div class="t">পাবলিশ</div><div class="d">Play Store</div></div>
+  </div>
+  <div class="note" style="margin-top:50px;">আমাদের অ্যাপ: <b>অফলাইন To-Do + Focus Timer + Analytics</b> — ইন্টারনেট ছাড়াই চলে, ডাটা ফোনেই থাকে।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">2</div>
+</section>
+
+<!-- 3 STACK -->
+<section class="slide">
+  <div class="tag">Tech Stack</div>
+  <h2>কোন টুল <span>কেন?</span></h2>
+  <table>
+    <tr><th>টুল</th><th>কাজ</th><th>কেন বেছে নিলাম</th></tr>
+    <tr><td>React Native</td><td>JS/TS দিয়ে নেটিভ অ্যাপ</td><td>এক কোডে Android + iOS</td></tr>
+    <tr><td>Expo</td><td>React Native-এর টুলবক্স</td><td>Android Studio ছাড়াই বিল্ড</td></tr>
+    <tr><td>Expo Router</td><td>ফাইল-ভিত্তিক নেভিগেশন</td><td>ফাইল = স্ক্রিন</td></tr>
+    <tr><td>TypeScript</td><td>টাইপ-সেফ কোড</td><td>বাগ কম, কোড পরিষ্কার</td></tr>
+    <tr><td>AsyncStorage</td><td>ফোনের লোকাল স্টোরেজ</td><td>অফলাইনে ডাটা সেভ</td></tr>
+    <tr><td>EAS Build</td><td>ক্লাউডে বিল্ড</td><td>পিসিতে Java/Gradle লাগে না</td></tr>
+  </table>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">3</div>
+</section>
+
+<!-- 4 STRUCTURE -->
+<section class="slide">
+  <div class="tag">Architecture</div>
+  <h2>প্রজেক্ট <span>স্ট্রাকচার</span></h2>
+  <div class="grid g2" style="grid-template-columns: 1.1fr 1fr; align-items:start;">
+<pre>todo/
+├─ src/
+│  ├─ app/        ← শুধু স্ক্রিন
+│  │  ├─ _layout.tsx
+│  │  ├─ (tabs)/  index · focus
+│  │  │           analytics · settings
+│  │  └─ task/[id].tsx
+│  ├─ components/ ← UI অংশ
+│  ├─ context/    ← গ্লোবাল স্টেট
+│  ├─ storage/    ← ডাটা সেভ/লোড
+│  ├─ theme/      ← রঙ
+│  ├─ types/      ← TS টাইপ
+│  └─ utils/      ← হেল্পার
+├─ app.json   ← অ্যাপ কনফিগ
+├─ eas.json   ← বিল্ড প্রোফাইল
+└─ package.json</pre>
+    <div>
+      <ul>
+        <li><b>app/</b> → কোন স্ক্রিন কোথায়</li>
+        <li><b>components/</b> → ছোট, পুনর্ব্যবহারযোগ্য UI</li>
+        <li><b>storage/</b> → ডাটা কীভাবে সেভ হয়</li>
+        <li><b>theme/</b> → সব রঙ এক জায়গায়</li>
+      </ul>
+      <div class="note">প্রতিটা জিনিসের নিজের জায়গা — এটাই "হিজিবিজি" সমস্যার সমাধান।</div>
+    </div>
+  </div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">4</div>
+</section>
+
+<!-- 5 DATA FLOW -->
+<section class="slide">
+  <div class="tag">State &amp; Storage</div>
+  <h2>ডাটা <span>কীভাবে চলে</span></h2>
+  <div class="flow" style="margin-top:30px;">
+    <div class="step"><div class="n">UI</div><div class="t">স্ক্রিন</div><div class="d">useTodos()</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">STATE</div><div class="t">TodoContext</div><div class="d">add · toggle · delete</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">STORAGE</div><div class="t">todoStorage</div><div class="d">JSON সেভ/লোড</div></div><div class="arrow">›</div>
+    <div class="step"><div class="n">DEVICE</div><div class="t">AsyncStorage</div><div class="d">ফোনের মেমোরি</div></div>
+  </div>
+  <ul style="margin-top:40px;">
+    <li><b>Type</b> — Todo-তে কী কী থাকে (title, priority, dueDate, subtasks)</li>
+    <li><b>Context</b> — Home-এ টাস্ক যোগ করলে Analytics/Focus-ও সাথে সাথে আপডেট</li>
+    <li>স্ক্রিন জানে না ডাটা কোথা থেকে আসছে — শুধু <code>useTodos()</code> কল করে</li>
+  </ul>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">5</div>
+</section>
+
+<!-- 6 UI/UX -->
+<section class="slide">
+  <div class="tag">UI / UX</div>
+  <h2>"AI-বানানো ফিল" <span>দূর করার ডিজাইন</span></h2>
+  <div class="grid g3">
+    <div class="card"><div class="k">BENTO GRID</div><h3>Hero + Stat tiles</h3><p>তথ্য সুন্দরভাবে ভাগ হয়</p></div>
+    <div class="card"><div class="k">CALENDAR STRIP</div><h3>৭ দিনের টাইমলাইন</h3><p>এক ট্যাপে দিন বদল</p></div>
+    <div class="card"><div class="k">ACCENT BAR</div><h3>প্রায়োরিটি রঙ</h3><p>High/Medium/Low এক নজরে</p></div>
+    <div class="card"><div class="k">SOFT BADGE</div><h3>Category · Due</h3><p>হালকা টিন্ট, চোখে আরাম</p></div>
+    <div class="card"><div class="k">PILL FAB</div><h3>+ New Task</h3><p>মূল অ্যাকশন স্পষ্ট</p></div>
+    <div class="card"><div class="k">SEGMENTED</div><h3>All · Today · Saved</h3><p>মাল্টি-রো ভিড় এড়ায়</p></div>
+  </div>
+  <div class="note">নিয়ম: <b>একটাই কালার প্যালেট</b>, সামঞ্জস্যপূর্ণ স্পেসিং, কম রঙ — বেশি হায়ারার্কি।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">6</div>
+</section>
+
+<!-- 7 RESPONSIVE -->
+<section class="slide">
+  <div class="tag">Mobile Responsive</div>
+  <h2>স্ক্রল ও <span>রেসপন্সিভ ফিক্স</span></h2>
+  <div class="grid g2">
+    <div class="card"><div class="k">সমস্যা</div><h3>অর্ধেক স্ক্রিন স্ক্রল হয় না</h3><p>হেডার <code>FlatList</code>-এর বাইরে ছিল, তাই শুধু নিচের অংশ স্ক্রল হতো।</p></div>
+    <div class="card"><div class="k">সমাধান</div><h3>ListHeaderComponent</h3><p>হেডার, ক্যালেন্ডার, হিরো কার্ড সব লিস্টের ভেতরে → পুরো স্ক্রিন একসাথে স্ক্রল।</p></div>
+  </div>
+  <ul style="margin-top:30px;">
+    <li><code>flex: 1</code> + <code>minHeight: 0</code> — প্যারেন্ট কন্টেইনারে</li>
+    <li><b>ResponsiveContainer</b> (<code>maxWidth: 440</code>) — ওয়েব/ট্যাবলেটেও মোবাইল ফ্রেম</li>
+    <li><b>Safe Area</b> — নচ ও নেভিগেশন বারের জন্য প্যাডিং</li>
+  </ul>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">7</div>
+</section>
+
+<!-- 8 ANIMATION & SPEED -->
+<section class="slide">
+  <div class="tag">Animation &amp; Performance</div>
+  <h2>স্মুথ ও <span>দ্রুত অ্যাপ</span></h2>
+  <div class="grid g2">
+    <div class="card"><h3>Preloader</h3><p>লোগো সহ অ্যানিমেটেড লঞ্চ স্ক্রিন — খালি স্ক্রিন দেখায় না</p></div>
+    <div class="card"><h3>Spring Animation</h3><p>ট্যাব আইকন, চেকবক্স, FAB-এ প্রাণবন্ত অনুভূতি</p></div>
+    <div class="card"><h3>React.memo</h3><p>অপ্রয়োজনীয় রি-রেন্ডার বন্ধ → লিস্ট দ্রুত</p></div>
+    <div class="card"><h3>FlatList</h3><p>শুধু স্ক্রিনে দেখা আইটেম রেন্ডার — হাজার টাস্কেও স্মুথ</p></div>
+  </div>
+  <div class="note">অফলাইন-ফার্স্ট: নেটওয়ার্ক কল নেই, তাই লোডিং স্পিনারের দরকারই কম।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">8</div>
+</section>
+
+<!-- 9 QUALITY -->
+<section class="slide">
+  <div class="tag">Quality</div>
+  <h2>কাজ শেষে <span>৩টি চেক</span></h2>
+  <table>
+    <tr><th>কমান্ড</th><th>কী ধরে</th></tr>
+    <tr><td><code>npx tsc --noEmit</code></td><td>টাইপ এরর</td></tr>
+    <tr><td><code>npx eslint src</code></td><td>খারাপ প্যাটার্ন, React Hooks ভুল</td></tr>
+    <tr><td><code>npx expo-doctor</code></td><td>কনফিগ ও ডিপেন্ডেন্সি সমস্যা</td></tr>
+  </table>
+  <ul style="margin-top:30px;">
+    <li><code>splash</code> পুরনো হয়েছে → <code>expo-splash-screen</code> প্লাগইনে সরানো</li>
+    <li><code>expo-font</code> মিসিং → ইনস্টল; ভার্সন মিসম্যাচ → <code>npx expo install --fix</code></li>
+  </ul>
+  <div class="note warn">Expo প্রতি SDK-তে ভাঙে — মুখস্থ কোডের বদলে সবসময় ডক চেক করুন।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">9</div>
+</section>
+
+<!-- 10 GIT -->
+<section class="slide">
+  <div class="tag">Git</div>
+  <h2>ধাপে ধাপে <span>কমিট</span></h2>
+<pre>feat(ui):      preloader + tab bar
+feat(tasks):   modal + detail screen
+feat(screens): focus, analytics, settings
+feat(home):    dashboard + task cards
+fix(deps):     expo-doctor fixes
+perf(android): size optimization</pre>
+  <ul style="margin-top:26px;">
+    <li><b>feat</b> নতুন ফিচার · <b>fix</b> বাগ · <b>perf</b> পারফরম্যান্স · <b>chore</b> কনফিগ</li>
+    <li>ছোট কমিট = সমস্যা হলে নির্দিষ্ট কমিটে ফেরা সহজ</li>
+  </ul>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">10</div>
+</section>
+
+<!-- 11 APK vs AAB -->
+<section class="slide">
+  <div class="tag">Build</div>
+  <h2>APK <span>বনাম</span> AAB</h2>
+  <table>
+    <tr><th></th><th>APK</th><th>AAB</th></tr>
+    <tr><td>কাজ</td><td>সরাসরি ফোনে ইনস্টল</td><td>শুধু Play Store-এ আপলোড</td></tr>
+    <tr><td>ফোনে ট্যাপ করলে</td><td>ইনস্টলার খোলে</td><td>ইনস্টল হয় না (গুগল অপশন দেখায়)</td></tr>
+    <tr><td>EAS প্রোফাইল</td><td><code>preview</code></td><td><code>production</code></td></tr>
+  </table>
+  <pre style="margin-top:24px;">npx eas-cli@latest login
+npx eas-cli@latest build -p android --profile preview</pre>
+  <div class="note warn">আপনার "গুগল অপশন দেখাচ্ছে" সমস্যার কারণ: <b>production</b> প্রোফাইলে <b>.aab</b> বিল্ড হয়েছিল। PowerShell-এ <code>&amp;&amp;</code> চলে না।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">11</div>
+</section>
+
+<!-- 12 SIGNING -->
+<section class="slide">
+  <div class="tag">Signing</div>
+  <h2>Keystore — <span>অ্যাপের ডিজিটাল সিগনেচার</span></h2>
+  <ul>
+    <li>প্রতিটা অ্যাপ একটা সিগনেচারে সাইন হয়; <b>একই সিগনেচারেই আপডেট</b> দেওয়া যায়</li>
+    <li>সাধারণ পথ: EAS ক্লাউডে keystore তৈরি (<code>Generate a new Android Keystore? → yes</code>)</li>
+    <li>আমাদের ক্ষেত্রে ক্লাউডে <code>Not authorized</code> এসেছিল → বিকল্প: <code>release.keystore</code> + <code>credentials.json</code> + <code>"credentialsSource": "local"</code></li>
+  </ul>
+  <div class="note warn"><b>নিরাপত্তা:</b> keystore ও <code>credentials.json</code> কখনো Git-এ দেবেন না (<code>.gitignore</code>-এ আছে)। <b>keystore ও পাসওয়ার্ডের ব্যাকআপ</b> রাখুন — হারালে অ্যাপ আপডেট করা কঠিন।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">12</div>
+</section>
+
+<!-- 13 SIZE -->
+<section class="slide">
+  <div class="tag">Optimization</div>
+  <h2>সাইজ <span>৯৩MB → ~৩২MB</span></h2>
+  <table>
+    <tr><th>কৌশল</th><th>প্রভাব</th><th>ঝুঁকি</th></tr>
+    <tr><td>CPU আর্কিটেকচার কমানো (<code>buildArchs</code>)</td><td>সবচেয়ে বড় কমতি</td><td>কম</td></tr>
+    <tr><td>ProGuard / R8</td><td>অব্যবহৃত Java কোড বাদ</td><td>keep rules ভুল হলে ক্র্যাশ</td></tr>
+    <tr><td>Resource shrinking</td><td>ছবি/XML ছাঁটে</td><td>ইনস্টল/রানটাইম সমস্যা (আমরা বন্ধ রেখেছি)</td></tr>
+    <tr><td>AAB (Play Store)</td><td>ফোন অনুযায়ী ছোট ডাউনলোড</td><td>নেই</td></tr>
+  </table>
+  <div class="note">Universal APK-তে ৪টি CPU-র কোড থাকে বলে ~৯৩MB। আমরা <code>arm64-v8a</code> + <code>armeabi-v7a</code> রেখেছি যাতে ৩২-বিট ফোনও চলে।</div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">13</div>
+</section>
+
+<!-- 14 ERRORS -->
+<section class="slide">
+  <div class="tag">Troubleshooting</div>
+  <h2>যে এরর পেলাম <span>ও শিক্ষা</span></h2>
+  <table style="font-size:17px;">
+    <tr><th>এরর</th><th>কারণ</th><th>সমাধান</th></tr>
+    <tr><td><code>eas</code> not found</td><td>গ্লোবালি ইনস্টল নেই</td><td><code>npx eas-cli@latest</code></td></tr>
+    <tr><td>Experience does not exist</td><td>ভুল projectId</td><td>নতুন প্রজেক্ট তৈরি</td></tr>
+    <tr><td>Not authorized (keystore)</td><td>ক্লাউড credential পারমিশন</td><td><code>owner</code> সেট / লোকাল credentials</td></tr>
+    <tr><td><code>adb ENOENT</code></td><td>পিসিতে Android Studio নেই</td><td>এমুলেটর প্রশ্নে <b>No</b></td></tr>
+    <tr><td>package appears invalid</td><td>সাইনিং/প্যাকেজ সমস্যা, বা পুরনো ভার্সনের সিগনেচার মিসম্যাচ</td><td>আনইনস্টল + ফ্রেশ বিল্ড</td></tr>
+    <tr><td>.aab ইনস্টল হয় না</td><td>AAB Play Store-এর জন্য</td><td><code>preview</code> → APK</td></tr>
+  </table>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">14</div>
+</section>
+
+<!-- 15 PLAY STORE -->
+<section class="slide">
+  <div class="tag">Publish</div>
+  <h2>Play Store <span>চেকলিস্ট</span></h2>
+  <div class="grid g2">
+    <ul>
+      <li>Google Play Developer অ্যাকাউন্ট (এককালীন ফি)</li>
+      <li><code>production</code> প্রোফাইলে <b>.aab</b> বিল্ড</li>
+      <li>Play Console-এ অ্যাপ তৈরি → AAB আপলোড</li>
+      <li>আইকন ৫১২×৫১২, স্ক্রিনশট, বর্ণনা</li>
+    </ul>
+    <ul>
+      <li><b>Privacy Policy</b> URL (বাধ্যতামূলক)</li>
+      <li>Data Safety ফর্ম ও Content Rating</li>
+      <li>Internal/Closed টেস্ট → তারপর Production</li>
+      <li>আপডেটে <code>versionCode</code> বাড়ে (<code>autoIncrement</code>)</li>
+    </ul>
+  </div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">15</div>
+</section>
+
+<!-- 16 ROADMAP -->
+<section class="slide">
+  <div class="tag">Your Roadmap</div>
+  <h2>নিজে <span>শুরু থেকে শিখুন</span></h2>
+<pre>npx create-expo-app@latest myapp
+cd myapp
+npx expo install expo-router @react-native-async-storage/async-storage
+npx expo start</pre>
+  <div class="grid g2" style="margin-top:22px;">
+    <ul>
+      <li>JavaScript / TypeScript বেসিক</li>
+      <li>React: component, props, state, hooks</li>
+      <li>RN কম্পোনেন্ট: View, Text, FlatList, Pressable</li>
+      <li>Expo Router নেভিগেশন</li>
+    </ul>
+    <ul>
+      <li>State: Context → পরে Zustand</li>
+      <li>লোকাল স্টোরেজ → ব্যাকএন্ড (Firebase/Supabase)</li>
+      <li>অ্যানিমেশন: Animated → Reanimated</li>
+      <li>EAS Build ও Play Store</li>
+    </ul>
+  </div>
+  <div class="brand">TaskFlow Pro Guide</div><div class="num">16</div>
+</section>
+
+<!-- 17 NEXT / CLOSING -->
+<section class="slide" style="display:flex;flex-direction:column;justify-content:center;">
+  <div class="tag">Next Level</div>
+  <h2 style="font-size:46px;">পরের <span>আপগ্রেড আইডিয়া</span></h2>
+  <div class="grid g3" style="margin-top:10px;">
+    <div class="card"><h3>ক্লাউড সিঙ্ক</h3><p>লগইন + ব্যাকআপ</p></div>
+    <div class="card"><h3>রিমাইন্ডার</h3><p>লোকাল নোটিফিকেশন</p></div>
+    <div class="card"><h3>লাইট থিম</h3><p>থিম টগল</p></div>
+    <div class="card"><h3>রিকারিং টাস্ক</h3><p>দৈনিক/সাপ্তাহিক</p></div>
+    <div class="card"><h3>ক্র্যাশ রিপোর্ট</h3><p>Sentry</p></div>
+    <div class="card"><h3>টেস্টিং</h3><p>Jest unit test</p></div>
+  </div>
+  <div class="note" style="margin-top:30px;font-size:22px;"><b>সার কথা:</b> ডিজাইন সিস্টেম + পরিষ্কার স্ট্রাকচার + ছোট কমিট + কোয়ালিটি চেক + সঠিক বিল্ড প্রোফাইল।</div>
+</section>
+
+</body>
+</html>
+
